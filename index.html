@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>הרפתקה באנגלית - משחק לילדי כיתות א'-ב'</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Rubik & Fredoka for super friendly rounded Hebrew and English -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Rubik', sans-serif;
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+            background-image: radial-gradient(#cbd5e1 1.5px, transparent 1.5px), radial-gradient(#e2e8f0 1.5px, #f8fafc 1.5px);
+            background-size: 40px 40px;
+            background-position: 0 0, 20px 20px;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+        }
+
+        .en-font {
+            font-family: 'Fredoka', sans-serif;
+            direction: ltr;
+        }
+
+        /* Bouncy 3D Toy Buttons */
+        .toy-btn {
+            transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.18), 0 10px 18px rgba(0, 0, 0, 0.1);
+        }
+        .toy-btn:hover {
+            transform: translateY(-3px) scale(1.02);
+        }
+        .toy-btn:active {
+            transform: translateY(4px) scale(0.97);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18), 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Active Singing Letter Highlight */
+        .singing-active {
+            transform: scale(1.22) rotate(-4deg) !important;
+            box-shadow: 0 0 0 6px #fde047, 0 15px 30px rgba(234, 179, 8, 0.5) !important;
+            z-index: 20;
+            background: linear-gradient(135deg, #fef08a, #facc15) !important;
+            color: #713f12 !important;
+        }
+
+        /* Animations */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        .animate-float {
+            animation: floatSlow 3s ease-in-out infinite;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            70% { transform: scale(1.08); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        @keyframes wobble {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-10px) rotate(-3deg); }
+            40% { transform: translateX(10px) rotate(3deg); }
+            60% { transform: translateX(-8px) rotate(-2deg); }
+            80% { transform: translateX(8px) rotate(2deg); }
+        }
+        .animate-wobble {
+            animation: wobble 0.45s ease-in-out;
+        }
+
+        @keyframes starFly {
+            0% { transform: translate(-50%, -50%) scale(0.5); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(1.4) rotate(360deg); opacity: 0; }
+        }
+        .flying-star {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            font-size: 2.5rem;
+            animation: starFly 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Balloon Shape for Colors Game */
+        .balloon-card {
+            border-radius: 50% 50% 50% 50% / 45% 45% 55% 55%;
+            position: relative;
+        }
+        .balloon-card::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 10px solid transparent;
+            border-right: 10px solid transparent;
+            border-bottom: 14px solid currentColor;
+        }
+
+        /* Confetti Canvas */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9998;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-800">
+
+    <!-- Confetti Overlay -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Top Gamification & Navigation Header -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md shadow-md border-b-4 border-sky-200 px-3 py-2.5 sm:px-6">
+        <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            
+            <!-- Brand / Home Button -->
+            <button onclick="navigateTo('home')" class="toy-btn flex items-center gap-2 bg-gradient-to-r from-sky-400 to-blue-500 text-white px-4 py-2 rounded-2xl font-extrabold text-lg sm:text-xl">
+                <span class="text-2xl">🚀</span>
+                <span>בית</span>
+            </button>
+
+            <!-- Score, Streak & Trophy Badges -->
+            <div class="flex items-center gap-2 sm:gap-4">
+                <!-- Stars Score -->
+                <div id="score-box" class="flex items-center gap-1.5 bg-amber-100 border-2 border-amber-300 px-3 py-1.5 rounded-2xl shadow-inner">
+                    <span class="text-2xl animate-pulse">⭐</span>
+                    <span id="score-val" class="font-extrabold text-xl sm:text-2xl text-amber-700">0</span>
+                </div>
+
+                <!-- Streak Counter -->
+                <div class="flex items-center gap-1 bg-orange-100 border-2 border-orange-300 px-3 py-1.5 rounded-2xl shadow-inner" title="רצף הצלחות">
+                    <span class="text-xl sm:text-2xl">🔥</span>
+                    <span id="streak-val" class="font-extrabold text-lg sm:text-xl text-orange-600">0</span>
+                </div>
+
+                <!-- Current Level Animal Sticker -->
+                <button onclick="showTrophiesModal()" class="toy-btn flex items-center gap-1.5 bg-purple-100 border-2 border-purple-300 px-3 py-1.5 rounded-2xl">
+                    <span id="level-emoji" class="text-2xl">🐣</span>
+                    <span id="level-text" class="hidden sm:inline font-bold text-purple-800 text-sm">רמה 1</span>
+                </button>
+            </div>
+
+            <!-- Audio Controls -->
+            <div class="flex items-center gap-2">
+                <button id="bg-music-btn" onclick="toggleBgMusic()" class="toy-btn bg-pink-100 hover:bg-pink-200 border-2 border-pink-300 text-pink-700 px-3 py-2 rounded-2xl font-bold text-sm sm:text-base flex items-center gap-1" title="מוזיקת רקע">
+                    <span id="music-icon" class="text-xl">🎵</span>
+                    <span class="hidden md:inline">מוזיקה</span>
+                </button>
+                <button id="sfx-btn" onclick="toggleSound()" class="toy-btn bg-emerald-100 hover:bg-emerald-200 border-2 border-emerald-300 text-emerald-700 px-3 py-2 rounded-2xl font-bold text-sm sm:text-base flex items-center gap-1" title="צלילים">
+                    <span id="sound-icon" class="text-xl">🔊</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Interactive Stage -->
+    <main id="app-container" class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 flex flex-col">
+        <!-- Views are dynamically rendered here -->
+    </main>
+
+    <!-- Encouraging Floating Feedback Banner -->
+    <div id="feedback-toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform translate-y-4">
+        <div id="feedback-content" class="px-8 py-4 rounded-3xl shadow-2xl border-4 text-2xl sm:text-3xl font-extrabold flex items-center gap-3">
+        </div>
+    </div>
+
+    <!-- Trophies & Stickers Modal -->
+    <div id="trophies-modal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 border-4 border-purple-300 shadow-2xl animate-pop text-center">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-purple-700">🏆 אוסף המדבקות שלי</h2>
+                <button onclick="closeTrophiesModal()" class="bg-slate-200 hover:bg-slate-300 w-10 h-10 rounded-full font-bold text-xl">✕</button>
+            </div>
+            <p class="text-slate-600 mb-4 font-medium">צוברים כוכבים ופותחים חברים חדשים!</p>
+            <div id="badges-grid" class="grid grid-cols-3 gap-3 mb-6">
+                <!-- Populated by JS -->
+            </div>
+            <button onclick="closeTrophiesModal()" class="toy-btn w-full bg-gradient-to-r from-purple-500 to-indigo-500 text-white py-3 rounded-2xl font-extrabold text-xl">
+                המשך לשחק! 🎮
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           1. DATA & CURRICULUM (ABC, Colors, Basic Words for 1st-2nd Grade)
+           ========================================================================== */
+        const ABC_DATA = [
+            { letter: 'A', word: 'Apple', hebrew: 'תפוח', emoji: '🍎', color: 'from-rose-400 to-red-500' },
+            { letter: 'B', word: 'Ball', hebrew: 'כדור', emoji: '⚽', color: 'from-orange-400 to-amber-500' },
+            { letter: 'C', word: 'Cat', hebrew: 'חתול', emoji: '🐱', color: 'from-amber-400 to-yellow-500' },
+            { letter: 'D', word: 'Dog', hebrew: 'כלב', emoji: '🐶', color: 'from-lime-400 to-green-500' },
+            { letter: 'E', word: 'Elephant', hebrew: 'פיל', emoji: '🐘', color: 'from-emerald-400 to-teal-500' },
+            { letter: 'F', word: 'Fish', hebrew: 'דג', emoji: '🐟', color: 'from-cyan-400 to-sky-500' },
+            { letter: 'G', word: 'Grapes', hebrew: 'ענבים', emoji: '🍇', color: 'from-blue-400 to-indigo-500' },
+            { letter: 'H', word: 'House', hebrew: 'בית', emoji: '🏠', color: 'from-violet-400 to-purple-500' },
+            { letter: 'I', word: 'Ice cream', hebrew: 'גלידה', emoji: '🍦', color: 'from-fuchsia-400 to-pink-500' },
+            { letter: 'J', word: 'Juice', hebrew: 'מיץ', emoji: '🧃', color: 'from-pink-400 to-rose-500' },
+            { letter: 'K', word: 'Kite', hebrew: 'עפיפון', emoji: '🪁', color: 'from-red-400 to-orange-500' },
+            { letter: 'L', word: 'Lion', hebrew: 'אריה', emoji: '🦁', color: 'from-amber-400 to-orange-500' },
+            { letter: 'M', word: 'Monkey', hebrew: 'קוף', emoji: '🐵', color: 'from-yellow-400 to-lime-500' },
+            { letter: 'N', word: 'Nest', hebrew: 'קן', emoji: '🪺', color: 'from-green-400 to-emerald-500' },
+            { letter: 'O', word: 'Orange', hebrew: 'תפוז', emoji: '🍊', color: 'from-orange-400 to-red-500' },
+            { letter: 'P', word: 'Pencil', hebrew: 'עיפרון', emoji: '✏️', color: 'from-sky-400 to-blue-500' },
+            { letter: 'Q', word: 'Queen', hebrew: 'מלכה', emoji: '👑', color: 'from-purple-400 to-fuchsia-500' },
+            { letter: 'R', word: 'Rabbit', hebrew: 'ארנב', emoji: '🐰', color: 'from-pink-400 to-rose-500' },
+            { letter: 'S', word: 'Sun', hebrew: 'שמש', emoji: '☀️', color: 'from-yellow-400 to-amber-500' },
+            { letter: 'T', word: 'Table', hebrew: 'שולחן', emoji: '🪑', color: 'from-teal-400 to-cyan-500' },
+            { letter: 'U', word: 'Umbrella', hebrew: 'מטרייה', emoji: '☂️', color: 'from-indigo-400 to-blue-500' },
+            { letter: 'V', word: 'Van', hebrew: 'טנדר', emoji: '🚐', color: 'from-emerald-400 to-green-500' },
+            { letter: 'W', word: 'Water', hebrew: 'מים', emoji: '💧', color: 'from-cyan-400 to-blue-500' },
+            { letter: 'X', word: 'Box', hebrew: 'קופסה', emoji: '📦', color: 'from-amber-500 to-orange-600' },
+            { letter: 'Y', word: 'Yo-yo', hebrew: 'יו-יו', emoji: '🪀', color: 'from-rose-400 to-pink-500' },
+            { letter: 'Z', word: 'Zebra', hebrew: 'זברה', emoji: '🦓', color: 'from-slate-500 to-slate-700' }
+        ];
+
+        const COLORS_DATA = [
+            { en: 'Red', he: 'אדום', hex: '#ef4444', border: '#b91c1c', text: 'text-white', emoji: '🍎' },
+            { en: 'Blue', he: 'כחול', hex: '#3b82f6', border: '#1d4ed8', text: 'text-white', emoji: '🐳' },
+            { en: 'Yellow', he: 'צהוב', hex: '#facc15', border: '#ca8a04', text: 'text-slate-900', emoji: '🌟' },
+            { en: 'Green', he: 'ירוק', hex: '#22c55e', border: '#15803d', text: 'text-white', emoji: '🐸' },
+            { en: 'Orange', he: 'כתום', hex: '#f97316', border: '#c2410c', text: 'text-white', emoji: '🍊' },
+            { en: 'Purple', he: 'סגול', hex: '#a855f7', border: '#7e22ce', text: 'text-white', emoji: '🍇' },
+            { en: 'Pink', he: 'ורוד', hex: '#ec4899', border: '#be185d', text: 'text-white', emoji: '🦩' },
+            { en: 'Brown', he: 'חום', hex: '#92400e', border: '#78350f', text: 'text-white', emoji: '🐻' },
+            { en: 'Black', he: 'שחור', hex: '#1e293b', border: '#0f172a', text: 'text-white', emoji: '🐧' },
+            { en: 'White', he: 'לבן', hex: '#ffffff', border: '#cbd5e1', text: 'text-slate-800', emoji: '⛄' }
+        ];
+
+        const WORDS_DATA = [
+            { en: 'Apple', he: 'תפוח', emoji: '🍎', cat: 'אוכל' },
+            { en: 'Table', he: 'שולחן', emoji: '🪑', cat: 'בית' },
+            { en: 'Dog', he: 'כלב', emoji: '🐶', cat: 'חיות' },
+            { en: 'Cat', he: 'חתול', emoji: '🐱', cat: 'חיות' },
+            { en: 'Ball', he: 'כדור', emoji: '⚽', cat: 'משחק' },
+            { en: 'Book', he: 'ספר', emoji: '📖', cat: 'בית ספר' },
+            { en: 'Sun', he: 'שמש', emoji: '☀️', cat: 'טבע' },
+            { en: 'Car', he: 'מכונית', emoji: '🚗', cat: 'תחבורה' },
+            { en: 'House', he: 'בית', emoji: '🏠', cat: 'בית' },
+            { en: 'Tree', he: 'עץ', emoji: '🌳', cat: 'טבע' },
+            { en: 'Banana', he: 'בננה', emoji: '🍌', cat: 'אוכל' },
+            { en: 'Star', he: 'כוכב', emoji: '⭐', cat: 'טבע' },
+            { en: 'Fish', he: 'דג', emoji: '🐟', cat: 'חיות' },
+            { en: 'Chair', he: 'כיסא', emoji: '💺', cat: 'בית' },
+            { en: 'Bag', he: 'תיק', emoji: '🎒', cat: 'בית ספר' },
+            { en: 'Pencil', he: 'עיפרון', emoji: '✏️', cat: 'בית ספר' },
+            { en: 'Water', he: 'מים', emoji: '💧', cat: 'אוכל' },
+            { en: 'Flower', he: 'פרח', emoji: '🌸', cat: 'טבע' },
+            { en: 'Bird', he: 'ציפור', emoji: '🐦', cat: 'חיות' },
+            { en: 'Bed', he: 'מיטה', emoji: '🛏️', cat: 'בית' },
+            { en: 'Milk', he: 'חלב', emoji: '🥛', cat: 'אוכל' },
+            { en: 'Shoe', he: 'נעל', emoji: '👟', cat: 'לבוש' }
+        ];
+
+        const TROPHIES = [
+            { minScore: 0, emoji: '🐣', name: 'אפרוח מתחיל' },
+            { minScore: 30, emoji: '🐰', name: 'ארנב זריז' },
+            { minScore: 70, emoji: '🦊', name: 'שועל חכם' },
+            { minScore: 120, emoji: '🦁', name: 'אריה אלוף' },
+            { minScore: 180, emoji: '🦄', name: 'חד-קרן קסום' },
+            { minScore: 250, emoji: '👑', name: 'מלך האנגלית!' }
+        ];
+
+        const PRAISE_PHRASES = [
+            { he: 'כל הכבוד! 🌟', en: 'Great job!' },
+            { he: 'אלופים! 🏆', en: 'Awesome!' },
+            { he: 'מדהים! 🎉', en: 'Amazing!' },
+            { he: 'איזה יופי! 🚀', en: 'Super!' },
+            { he: 'בול פגיעה! 🎯', en: 'Fantastic!' }
+        ];
+
+        /* ==========================================================================
+           2. APPLICATION STATE
+           ========================================================================== */
+        const state = {
+            view: 'home',         // 'home', 'abc', 'colors', 'words'
+            subMode: 'learn',     // 'learn' or 'quiz'
+            score: 0,
+            streak: 0,
+            soundEnabled: true,
+            bgMusicPlaying: false,
+            isSingingABC: false,
+            abcSongTimer: null,
+            showHebrewHint: true,
+            quizTarget: null,
+            quizOptions: [],
+            quizLocked: false
+        };
+
+        /* ==========================================================================
+           3. WEB AUDIO API SYNTHESIZER & SPEECH ENGINE (Zero external files)
+           ========================================================================== */
+        let audioCtx = null;
+        let bgMusicInterval = null;
+
+        function ensureAudioContext() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playTone(freq, duration = 0.25, type = 'triangle', startTimeOffset = 0, volume = 0.22) {
+            if (!state.soundEnabled) return;
+            ensureAudioContext();
+            const now = audioCtx.currentTime + startTimeOffset;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.exponentialRampToValueAtTime(volume, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start(now);
+            osc.stop(now + duration + 0.02);
+        }
+
+        // Cheerful Correct Sound (Major Arpeggio)
+        function playSuccessSound() {
+            const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+            notes.forEach((n, idx) => {
+                playTone(n, 0.22, 'sine', idx * 0.08, 0.25);
+            });
+        }
+
+        // Gentle Boing for Wrong Answer
+        function playWrongSound() {
+            if (!state.soundEnabled) return;
+            ensureAudioContext();
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(240, now);
+            osc.frequency.exponentialRampToValueAtTime(140, now + 0.35);
+
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.36);
+        }
+
+        // Level Up Fanfare
+        function playFanfare() {
+            const melody = [
+                { f: 523.25, d: 0.15, t: 0 },
+                { f: 523.25, d: 0.15, t: 0.15 },
+                { f: 523.25, d: 0.15, t: 0.30 },
+                { f: 659.25, d: 0.45, t: 0.45 },
+                { f: 587.33, d: 0.25, t: 0.92 },
+                { f: 659.25, d: 0.25, t: 1.18 },
+                { f: 783.99, d: 0.65, t: 1.45 }
+            ];
+            melody.forEach(m => playTone(m.f, m.d, 'triangle', m.t, 0.28));
+        }
+
+        // Cheerful Background Marimba Loop
+        function toggleBgMusic() {
+            ensureAudioContext();
+            state.bgMusicPlaying = !state.bgMusicPlaying;
+            const btn = document.getElementById('bg-music-btn');
+            const icon = document.getElementById('music-icon');
+
+            if (state.bgMusicPlaying) {
+                btn.classList.add('ring-4', 'ring-pink-400', 'bg-pink-200');
+                icon.textContent = '🎶';
+                let step = 0;
+                const loopNotes = [261.63, 329.63, 392.00, 329.63, 293.66, 349.23, 440.00, 349.23];
+                bgMusicInterval = setInterval(() => {
+                    if (!state.soundEnabled || state.isSingingABC) return;
+                    const freq = loopNotes[step % loopNotes.length];
+                    playTone(freq, 0.22, 'sine', 0, 0.05);
+                    step++;
+                }, 420);
+            } else {
+                btn.classList.remove('ring-4', 'ring-pink-400', 'bg-pink-200');
+                icon.textContent = '🎵';
+                clearInterval(bgMusicInterval);
+            }
+        }
+
+        function toggleSound() {
+            state.soundEnabled = !state.soundEnabled;
+            document.getElementById('sound-icon').textContent = state.soundEnabled ? '🔊' : '🔇';
+            if (!state.soundEnabled) {
+                window.speechSynthesis.cancel();
+                stopABCSong();
+            }
+        }
+
+        // English Speech Synthesis (Clear & Kid-friendly pace)
+        function speakEnglish(text, rate = 0.85, pitch = 1.12) {
+            if (!state.soundEnabled || !('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'en-US';
+            utter.rate = rate;
+            utter.pitch = pitch;
+
+            const voices = window.speechSynthesis.getVoices();
+            const preferred = voices.find(v => v.lang.includes('en-US') && (v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('Natural')))
+                           || voices.find(v => v.lang.includes('en'));
+            if (preferred) utter.voice = preferred;
+
+            window.speechSynthesis.speak(utter);
+        }
+
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+        }
+
+        /* ==========================================================================
+           4. INTERACTIVE ABC SONG ENGINE (Twinkle/ABC Melody + Highlighting)
+           ========================================================================== */
+        const ABC_MELODY_STEPS = [
+            { letter: 'A', freq: 261.63, dur: 430 }, // C4
+            { letter: 'B', freq: 261.63, dur: 430 }, // C4
+            { letter: 'C', freq: 392.00, dur: 430 }, // G4
+            { letter: 'D', freq: 392.00, dur: 430 }, // G4
+            { letter: 'E', freq: 440.00, dur: 430 }, // A4
+            { letter: 'F', freq: 440.00, dur: 430 }, // A4
+            { letter: 'G', freq: 392.00, dur: 850 }, // G4 (hold)
+
+            { letter: 'H', freq: 349.23, dur: 430 }, // F4
+            { letter: 'I', freq: 349.23, dur: 430 }, // F4
+            { letter: 'J', freq: 329.63, dur: 430 }, // E4
+            { letter: 'K', freq: 329.63, dur: 430 }, // E4
+            { letter: 'L', freq: 293.66, dur: 230 }, // D4 (L-M-N-O fast!)
+            { letter: 'M', freq: 293.66, dur: 230 },
+            { letter: 'N', freq: 293.66, dur: 230 },
+            { letter: 'O', freq: 293.66, dur: 280 },
+            { letter: 'P', freq: 261.63, dur: 850 }, // C4 (hold)
+
+            { letter: 'Q', freq: 392.00, dur: 450 }, // G4
+            { letter: 'R', freq: 392.00, dur: 450 }, // G4
+            { letter: 'S', freq: 349.23, dur: 800 }, // F4 (hold)
+
+            { letter: 'T', freq: 329.63, dur: 450 }, // E4
+            { letter: 'U', freq: 329.63, dur: 450 }, // E4
+            { letter: 'V', freq: 293.66, dur: 800 }, // D4 (hold)
+
+            { letter: 'W', freq: 392.00, dur: 520 }, // G4
+            { letter: 'X', freq: 349.23, dur: 520 }, // F4
+            { letter: 'Y', freq: 329.63, dur: 480 }, // E4
+            { letter: 'Z', freq: 293.66, dur: 900 }  // D4 -> C4 finale
+        ];
+
+        function toggleABCSong() {
+            if (state.isSingingABC) {
+                stopABCSong();
+            } else {
+                startABCSong();
+            }
+        }
+
+        function startABCSong() {
+            ensureAudioContext();
+            state.isSingingABC = true;
+            updateSongButtonUI();
+
+            let index = 0;
+            function playNextNote() {
+                if (!state.isSingingABC) return;
+
+                // Clear previous highlight
+                document.querySelectorAll('.abc-tile').forEach(el => el.classList.remove('singing-active'));
+
+                if (index >= ABC_MELODY_STEPS.length) {
+                    // Finale chord!
+                    playTone(261.63, 0.7, 'triangle', 0, 0.25);
+                    playTone(329.63, 0.7, 'triangle', 0.05, 0.22);
+                    playTone(392.00, 0.7, 'triangle', 0.1, 0.22);
+                    playTone(523.25, 0.8, 'triangle', 0.15, 0.25);
+                    speakEnglish('Yay! You sang the A B C song!', 0.95, 1.2);
+                    launchConfetti();
+                    stopABCSong();
+                    return;
+                }
+
+                const step = ABC_MELODY_STEPS[index];
+                const tile = document.getElementById(`abc-tile-${step.letter}`);
+                if (tile) {
+                    tile.classList.add('singing-active');
+                    tile.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+
+                // Play musical note
+                playTone(step.freq, (step.dur / 1000) * 0.95, 'triangle', 0, 0.28);
+                // Speak letter quickly
+                speakEnglish(step.letter.toLowerCase(), 1.15, 1.18);
+
+                index++;
+                state.abcSongTimer = setTimeout(playNextNote, step.dur);
+            }
+
+            playNextNote();
+        }
+
+        function stopABCSong() {
+            state.isSingingABC = false;
+            clearTimeout(state.abcSongTimer);
+            document.querySelectorAll('.abc-tile').forEach(el => el.classList.remove('singing-active'));
+            updateSongButtonUI();
+        }
+
+        function updateSongButtonUI() {
+            const btn = document.getElementById('abc-song-btn');
+            if (!btn) return;
+            if (state.isSingingABC) {
+                btn.innerHTML = `<span class="text-2xl">⏹️</span><span>עצור שיר</span>`;
+                btn.className = "toy-btn bg-gradient-to-r from-rose-500 to-red-600 text-white px-6 py-3 rounded-2xl font-extrabold text-lg sm:text-xl flex items-center gap-2";
+            } else {
+                btn.innerHTML = `<span class="text-2xl">🎵</span><span>נגן את שיר ה-ABC</span>`;
+                btn.className = "toy-btn bg-gradient-to-r from-amber-400 via-orange-500 to-pink-500 text-white px-6 py-3 rounded-2xl font-extrabold text-lg sm:text-xl flex items-center gap-2";
+            }
+        }
+
+        /* ==========================================================================
+           5. GAMIFICATION, CONFETTI & VISUAL FEEDBACK
+           ========================================================================== */
+        function addPoints(points, sourceEl = null) {
+            const oldTrophy = getCurrentTrophy();
+            state.score += points;
+            state.streak += 1;
+
+            document.getElementById('score-val').textContent = state.score;
+            document.getElementById('streak-val').textContent = state.streak;
+
+            // Flying Star Animation
+            if (sourceEl) {
+                spawnFlyingStar(sourceEl);
+            }
+
+            const newTrophy = getCurrentTrophy();
+            document.getElementById('level-emoji').textContent = newTrophy.emoji;
+            document.getElementById('level-text').textContent = newTrophy.name;
+
+            if (newTrophy.minScore > oldTrophy.minScore) {
+                // Unlocked new animal badge!
+                setTimeout(() => {
+                    playFanfare();
+                    launchConfetti();
+                    showFeedback(`מדבקה חדשה: ${newTrophy.emoji} ${newTrophy.name}!`, 'bg-purple-100 border-purple-500 text-purple-900');
+                }, 600);
+            }
+        }
+
+        function resetStreak() {
+            state.streak = 0;
+            document.getElementById('streak-val').textContent = '0';
+        }
+
+        function getCurrentTrophy() {
+            let current = TROPHIES[0];
+            for (const t of TROPHIES) {
+                if (state.score >= t.minScore) current = t;
+            }
+            return current;
+        }
+
+        function spawnFlyingStar(sourceEl) {
+            const rect = sourceEl.getBoundingClientRect();
+            const targetRect = document.getElementById('score-box').getBoundingClientRect();
+
+            const star = document.createElement('div');
+            star.className = 'flying-star';
+            star.textContent = '⭐';
+            star.style.left = `${rect.left + rect.width / 2}px`;
+            star.style.top = `${rect.top + rect.height / 2}px`;
+            star.style.setProperty('--tx', `${targetRect.left - rect.left}px`);
+            star.style.setProperty('--ty', `${targetRect.top - rect.top}px`);
+
+            document.body.appendChild(star);
+            setTimeout(() => star.remove(), 900);
+        }
+
+        let toastTimeout = null;
+        function showFeedback(text, styleClasses) {
+            const toast = document.getElementById('feedback-toast');
+            const content = document.getElementById('feedback-content');
+            content.className = `px-8 py-4 rounded-3xl shadow-2xl border-4 text-2xl sm:text-3xl font-extrabold flex items-center gap-3 ${styleClasses}`;
+            content.textContent = text;
+
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-4');
+            }, 1800);
+        }
+
+        // Confetti Particles Engine
+        const confettiCanvas = document.getElementById('confetti-canvas');
+        const cCtx = confettiCanvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function launchConfetti() {
+            const colors = ['#f43f5e', '#3b82f6', '#facc15', '#22c55e', '#a855f7', '#fb923c'];
+            for (let i = 0; i < 65; i++) {
+                particles.push({
+                    x: Math.random() * confettiCanvas.width,
+                    y: -20 - Math.random() * 100,
+                    size: 8 + Math.random() * 8,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: 3 + Math.random() * 5,
+                    rot: Math.random() * 360,
+                    vRot: (Math.random() - 0.5) * 10
+                });
+            }
+        }
+
+        function animateConfetti() {
+            cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            particles.forEach((p, i) => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.rot += p.vRot;
+                cCtx.save();
+                cCtx.translate(p.x, p.y);
+                cCtx.rotate((p.rot * Math.PI) / 180);
+                cCtx.fillStyle = p.color;
+                cCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+                cCtx.restore();
+
+                if (p.y > confettiCanvas.height + 30) {
+                    particles.splice(i, 1);
+                }
+            });
+            requestAnimationFrame(animateConfetti);
+        }
+
+        function showTrophiesModal() {
+            const modal = document.getElementById('trophies-modal');
+            const grid = document.getElementById('badges-grid');
+            grid.innerHTML = TROPHIES.map(t => {
+                const unlocked = state.score >= t.minScore;
+                return `
+                    <div class="p-3 rounded-2xl border-2 flex flex-col items-center ${unlocked ? 'bg-amber-50 border-amber-300' : 'bg-slate-100 border-slate-200 opacity-50'}">
+                        <span class="text-4xl mb-1">${unlocked ? t.emoji : '🔒'}</span>
+                        <span class="font-bold text-sm text-slate-800">${t.name}</span>
+                        <span class="text-xs text-slate-500">${t.minScore} ⭐</span>
+                    </div>
+                `;
+            }).join('');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeTrophiesModal() {
+            const modal = document.getElementById('trophies-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        /* ==========================================================================
+           6. NAVIGATION & VIEWS RENDERER
+           ========================================================================== */
+        function navigateTo(view, subMode = 'learn') {
+            stopABCSong();
+            state.view = view;
+            state.subMode = subMode;
+            state.quizLocked = false;
+
+            const container = document.getElementById('app-container');
+            if (view === 'home') {
+                renderHome(container);
+            } else if (view === 'abc') {
+                renderABCView(container);
+            } else if (view === 'colors') {
+                renderColorsView(container);
+            } else if (view === 'words') {
+                renderWordsView(container);
+            }
+        }
+
+        /* -------------------- HOME SCREEN -------------------- */
+        function renderHome(container) {
+            container.innerHTML = `
+                <div class="flex-1 flex flex-col items-center justify-center text-center py-4 animate-pop">
+                    <div class="bg-white/90 backdrop-blur-sm border-4 border-sky-200 rounded-3xl px-6 py-5 mb-8 shadow-xl max-w-2xl w-full">
+                        <div class="text-5xl mb-2 animate-float">🦁🎈🍎</div>
+                        <h1 class="text-3xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 mb-2">
+                            הרפתקה באנגלית!
+                        </h1>
+                        <p class="text-lg sm:text-xl text-slate-600 font-medium">
+                            לומדים אותיות, צבעים ומילים ראשונות בכיף עם שירים וכוכבים!
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-5xl">
+                        <!-- Card 1: ABC -->
+                        <button onclick="navigateTo('abc', 'learn')" class="toy-btn group bg-gradient-to-br from-amber-400 to-orange-500 text-white rounded-3xl p-7 flex flex-col items-center justify-between border-4 border-amber-200">
+                            <div class="bg-white/25 w-24 h-24 rounded-full flex items-center justify-center text-5xl mb-4 group-hover:scale-110 transition-transform en-font font-bold">
+                                ABC
+                            </div>
+                            <h2 class="text-3xl font-extrabold mb-2">אותיות ושיר</h2>
+                            <p class="text-amber-50 font-medium text-lg mb-4">הכירו את כל האותיות מ-A עד Z ושירו יחד!</p>
+                            <span class="bg-white text-orange-600 px-6 py-2 rounded-2xl font-extrabold text-lg shadow">
+                                בואו נתחיל! 🎵
+                            </span>
+                        </button>
+
+                        <!-- Card 2: Colors -->
+                        <button onclick="navigateTo('colors', 'learn')" class="toy-btn group bg-gradient-to-br from-pink-500 to-rose-600 text-white rounded-3xl p-7 flex flex-col items-center justify-between border-4 border-pink-200">
+                            <div class="bg-white/25 w-24 h-24 rounded-full flex items-center justify-center text-5xl mb-4 group-hover:scale-110 transition-transform">
+                                🎨
+                            </div>
+                            <h2 class="text-3xl font-extrabold mb-2">עולם הצבעים</h2>
+                            <p class="text-pink-50 font-medium text-lg mb-4">אדום, כחול, צהוב ועוד המון בלונים צבעוניים!</p>
+                            <span class="bg-white text-rose-600 px-6 py-2 rounded-2xl font-extrabold text-lg shadow">
+                                שחקו בצבעים! 🎈
+                            </span>
+                        </button>
+
+                        <!-- Card 3: Basic Words -->
+                        <button onclick="navigateTo('words', 'learn')" class="toy-btn group bg-gradient-to-br from-emerald-400 to-teal-600 text-white rounded-3xl p-7 flex flex-col items-center justify-between border-4 border-emerald-200">
+                            <div class="bg-white/25 w-24 h-24 rounded-full flex items-center justify-center text-5xl mb-4 group-hover:scale-110 transition-transform">
+                                🍎🪑
+                            </div>
+                            <h2 class="text-3xl font-extrabold mb-2">מילים ראשונות</h2>
+                            <p class="text-emerald-50 font-medium text-lg mb-4">תפוח, שולחן, כלב, בית ועוד מילים שימושיות!</p>
+                            <span class="bg-white text-teal-700 px-6 py-2 rounded-2xl font-extrabold text-lg shadow">
+                                למדו מילים! 🚀
+                            </span>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        /* -------------------- MODE SWITCHER BAR -------------------- */
+        function renderModeHeader(title, emoji, learnLabel, quizLabel, extraButtonHTML = '') {
+            const isLearn = state.subMode === 'learn';
+            return `
+                <div class="bg-white rounded-3xl p-4 shadow-md border-2 border-slate-200 mb-6 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <span class="text-3xl sm:text-4xl">${emoji}</span>
+                        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-800">${title}</h1>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                        ${extraButtonHTML}
+                        <div class="bg-slate-100 p-1.5 rounded-2xl flex gap-1 border border-slate-200">
+                            <button onclick="navigateTo('${state.view}', 'learn')" class="px-4 py-2 rounded-xl font-extrabold text-base sm:text-lg transition ${isLearn ? 'bg-sky-500 text-white shadow' : 'text-slate-600 hover:bg-slate-200'}">
+                                📖 ${learnLabel}
+                            </button>
+                            <button onclick="navigateTo('${state.view}', 'quiz')" class="px-4 py-2 rounded-xl font-extrabold text-base sm:text-lg transition ${!isLearn ? 'bg-purple-600 text-white shadow' : 'text-slate-600 hover:bg-slate-200'}">
+                                🎯 ${quizLabel}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        /* ==========================================================================
+           7. SECTION A: ABC LETTERS & INTERACTIVE SONG
+           ========================================================================== */
+        function renderABCView(container) {
+            const songBtn = state.subMode === 'learn'
+                ? `<button id="abc-song-btn" onclick="toggleABCSong()" class="toy-btn bg-gradient-to-r from-amber-400 via-orange-500 to-pink-500 text-white px-5 py-2.5 rounded-2xl font-extrabold text-base sm:text-lg flex items-center gap-2">
+                       <span class="text-2xl">🎵</span><span>נגן את שיר ה-ABC</span>
+                   </button>`
+                : '';
+
+            let html = renderModeHeader('אותיות באנגלית (ABC)', '🔤', 'לימוד ושיר', 'חידון אותיות', songBtn);
+
+            if (state.subMode === 'learn') {
+                html += `
+                    <p class="text-center text-slate-600 font-bold text-lg mb-4">
+                        לחצו על כל אות כדי לשמוע איך אומרים אותה, או הפעילו את שיר ה-ABC! 🎶
+                    </p>
+                    <div dir="ltr" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-7 gap-3 sm:gap-4 pb-8">
+                        ${ABC_DATA.map(item => `
+                            <button id="abc-tile-${item.letter}" onclick="handleABCTileClick('${item.letter}')"
+                                class="abc-tile toy-btn bg-gradient-to-br ${item.color} text-white rounded-3xl p-3 sm:p-4 flex flex-col items-center justify-between border-4 border-white/60">
+                                <div class="flex items-baseline gap-1 en-font font-bold">
+                                    <span class="text-4xl sm:text-5xl drop-shadow">${item.letter}</span>
+                                    <span class="text-2xl sm:text-3xl opacity-90">${item.letter.toLowerCase()}</span>
+                                </div>
+                                <span class="text-3xl sm:text-4xl my-1">${item.emoji}</span>
+                                <span class="en-font font-semibold text-sm sm:text-base bg-black/20 px-2.5 py-0.5 rounded-full">${item.word}</span>
+                                <span class="text-xs font-bold mt-1 text-white/95">${item.hebrew}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                `;
+                container.innerHTML = html;
+            } else {
+                setupABCQuiz(container, html);
+            }
+        }
+
+        function handleABCTileClick(letter) {
+            if (state.isSingingABC) stopABCSong();
+            const item = ABC_DATA.find(x => x.letter === letter);
+            if (!item) return;
+
+            const tile = document.getElementById(`abc-tile-${letter}`);
+            if (tile) {
+                tile.classList.remove('animate-pop');
+                void tile.offsetWidth;
+                tile.classList.add('animate-pop');
+            }
+            playTone(523.25, 0.12, 'sine', 0, 0.15);
+            speakEnglish(`${item.letter}... ${item.word}`, 0.85, 1.15);
+        }
+
+        function setupABCQuiz(container, headerHTML) {
+            const shuffled = [...ABC_DATA].sort(() => Math.random() - 0.5);
+            const target = shuffled[0];
+            const options = shuffled.slice(0, 4).sort(() => Math.random() - 0.5);
+
+            state.quizTarget = target;
+            state.quizOptions = options;
+            state.quizLocked = false;
+
+            container.innerHTML = headerHTML + `
+                <div class="flex-1 flex flex-col items-center justify-center max-w-2xl mx-auto w-full animate-pop">
+                    <div class="bg-white border-4 border-amber-300 rounded-3xl p-6 sm:p-8 text-center shadow-xl w-full mb-6">
+                        <p class="text-xl sm:text-2xl font-extrabold text-slate-700 mb-3">
+                            איזו אות שמעתם? מצאו את האות:
+                        </p>
+                        <button onclick="speakEnglish('Find the letter ${target.letter}', 0.85, 1.15)"
+                            class="toy-btn bg-gradient-to-r from-sky-400 to-blue-600 text-white px-8 py-4 rounded-3xl font-extrabold text-2xl sm:text-3xl inline-flex items-center gap-3">
+                            <span>🔊</span>
+                            <span>שמעו שוב את האות</span>
+                        </button>
+                    </div>
+
+                    <div dir="ltr" class="grid grid-cols-2 gap-4 sm:gap-6 w-full">
+                        ${options.map(opt => `
+                            <button onclick="checkABCQuiz('${opt.letter}', this)"
+                                class="toy-btn bg-gradient-to-br ${opt.color} text-white rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center border-4 border-white shadow-lg">
+                                <span class="en-font text-6xl sm:text-7xl font-bold drop-shadow">${opt.letter}</span>
+                                <span class="en-font text-2xl opacity-85 font-semibold">${opt.letter.toLowerCase()}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+
+            setTimeout(() => speakEnglish(`Find the letter ${target.letter}`, 0.85, 1.15), 250);
+        }
+
+        function checkABCQuiz(selectedLetter, btnEl) {
+            if (state.quizLocked) return;
+
+            if (selectedLetter === state.quizTarget.letter) {
+                state.quizLocked = true;
+                playSuccessSound();
+                launchConfetti();
+                addPoints(10, btnEl);
+
+                const praise = PRAISE_PHRASES[Math.floor(Math.random() * PRAISE_PHRASES.length)];
+                showFeedback(`${praise.he} (${state.quizTarget.letter} - ${state.quizTarget.word})`, 'bg-emerald-100 border-emerald-500 text-emerald-900');
+                speakEnglish(`${praise.en} ${state.quizTarget.letter} is for ${state.quizTarget.word}`, 0.9, 1.15);
+
+                setTimeout(() => navigateTo('abc', 'quiz'), 1800);
+            } else {
+                resetStreak();
+                playWrongSound();
+                btnEl.classList.add('animate-wobble', 'opacity-60');
+                showFeedback('כמעט! נסו שוב 💪', 'bg-amber-100 border-amber-400 text-amber-900');
+                speakEnglish(`Try again! Find the letter ${state.quizTarget.letter}`, 0.85, 1.1);
+            }
+        }
+
+        /* ==========================================================================
+           8. SECTION B: COLORS (LEARN & BALLOON POP GAME)
+           ========================================================================== */
+        function renderColorsView(container) {
+            let html = renderModeHeader('צבעים באנגלית (Colors)', '🎨', 'הכירו צבעים', 'תפסו את הבלון');
+
+            if (state.subMode === 'learn') {
+                html += `
+                    <p class="text-center text-slate-600 font-bold text-lg mb-6">
+                        לחצו על כל בלון צבעוני כדי לשמוע איך אומרים את הצבע באנגלית! 🎈
+                    </p>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-6 sm:gap-8 pb-10 px-2">
+                        ${COLORS_DATA.map(c => `
+                            <button onclick="handleColorLearnClick('${c.en}', this)"
+                                style="background-color: ${c.hex}; border-color: ${c.border}; color: ${c.hex};"
+                                class="balloon-card toy-btn border-4 h-44 sm:h-48 flex flex-col items-center justify-center p-4 shadow-xl">
+                                <span class="text-4xl mb-1">${c.emoji}</span>
+                                <span class="en-font text-2xl sm:text-3xl font-bold ${c.text} drop-shadow-sm">${c.en}</span>
+                                <span class="text-base sm:text-lg font-extrabold ${c.text} opacity-90">${c.he}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                `;
+                container.innerHTML = html;
+            } else {
+                setupColorsQuiz(container, html);
+            }
+        }
+
+        function handleColorLearnClick(colorEn, el) {
+            el.classList.remove('animate-pop');
+            void el.offsetWidth;
+            el.classList.add('animate-pop');
+            playTone(587.33, 0.15, 'sine', 0, 0.15);
+            speakEnglish(colorEn, 0.85, 1.15);
+        }
+
+        function setupColorsQuiz(container, headerHTML) {
+            const shuffled = [...COLORS_DATA].sort(() => Math.random() - 0.5);
+            const target = shuffled[0];
+            const options = shuffled.slice(0, 4).sort(() => Math.random() - 0.5);
+
+            state.quizTarget = target;
+            state.quizOptions = options;
+            state.quizLocked = false;
+
+            container.innerHTML = headerHTML + `
+                <div class="flex-1 flex flex-col items-center justify-center max-w-2xl mx-auto w-full animate-pop">
+                    <div class="bg-white border-4 border-pink-300 rounded-3xl p-6 text-center shadow-xl w-full mb-8">
+                        <p class="text-xl sm:text-2xl font-extrabold text-slate-700 mb-2">
+                            פוצצו את הבלון בצבע:
+                        </p>
+                        <div class="flex flex-wrap items-center justify-center gap-3 my-3">
+                            <span class="en-font text-4xl sm:text-5xl font-extrabold text-pink-600">${target.en}</span>
+                            ${state.showHebrewHint ? `<span class="bg-pink-100 text-pink-800 px-3 py-1 rounded-xl font-bold text-lg">(${target.he})</span>` : ''}
+                        </div>
+                        <div class="flex items-center justify-center gap-3 mt-3">
+                            <button onclick="speakEnglish('${target.en}', 0.85, 1.15)"
+                                class="toy-btn bg-gradient-to-r from-pink-500 to-rose-600 text-white px-6 py-3 rounded-2xl font-extrabold text-xl inline-flex items-center gap-2">
+                                <span>🔊</span>
+                                <span>שמע שוב</span>
+                            </button>
+                            <button onclick="toggleHebrewHint()"
+                                class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-3 rounded-2xl font-bold text-sm border border-slate-300">
+                                ${state.showHebrewHint ? '🙈 הסתר רמז בעברית' : '👁️ הצג רמז בעברית'}
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-6 sm:gap-8 w-full max-w-md pb-6">
+                        ${options.map(opt => `
+                            <button onclick="checkColorQuiz('${opt.en}', this)"
+                                style="background-color: ${opt.hex}; border-color: ${opt.border}; color: ${opt.hex};"
+                                class="balloon-card toy-btn border-4 h-40 sm:h-44 flex flex-col items-center justify-center shadow-xl">
+                                <span class="text-5xl">${opt.emoji}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+
+            setTimeout(() => speakEnglish(`Pop the ${target.en} balloon!`, 0.85, 1.15), 250);
+        }
+
+        function toggleHebrewHint() {
+            state.showHebrewHint = !state.showHebrewHint;
+            navigateTo(state.view, 'quiz');
+        }
+
+        function checkColorQuiz(selectedEn, btnEl) {
+            if (state.quizLocked) return;
+
+            if (selectedEn === state.quizTarget.en) {
+                state.quizLocked = true;
+                playSuccessSound();
+                launchConfetti();
+                addPoints(10, btnEl);
+
+                const praise = PRAISE_PHRASES[Math.floor(Math.random() * PRAISE_PHRASES.length)];
+                showFeedback(`${praise.he} ${state.quizTarget.en} = ${state.quizTarget.he}`, 'bg-emerald-100 border-emerald-500 text-emerald-900');
+                speakEnglish(`${praise.en} ${state.quizTarget.en}!`, 0.9, 1.15);
+
+                setTimeout(() => navigateTo('colors', 'quiz'), 1700);
+            } else {
+                resetStreak();
+                playWrongSound();
+                btnEl.classList.add('animate-wobble', 'opacity-60');
+                showFeedback('אופס! נסו בלון אחר 🎈', 'bg-amber-100 border-amber-400 text-amber-900');
+                speakEnglish(`Try again! Find ${state.quizTarget.en}`, 0.85, 1.1);
+            }
+        }
+
+        /* ==========================================================================
+           9. SECTION C: BASIC WORDS (APPLE, TABLE, ETC.)
+           ========================================================================== */
+        function renderWordsView(container) {
+            let html = renderModeHeader('מילים ראשונות (Words)', '🍎', 'כרטיסיות מילים', 'משחק התמונות');
+
+            if (state.subMode === 'learn') {
+                html += `
+                    <p class="text-center text-slate-600 font-bold text-lg mb-5">
+                        לחצו על כל כרטיסייה כדי לשמוע את המילה באנגלית! 🗣️
+                    </p>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 pb-10">
+                        ${WORDS_DATA.map(w => `
+                            <button onclick="handleWordLearnClick('${w.en}', this)"
+                                class="toy-btn bg-white hover:bg-emerald-50 border-4 border-emerald-200 rounded-3xl p-4 flex flex-col items-center justify-between">
+                                <span class="text-xs font-bold bg-emerald-100 text-emerald-700 px-2.5 py-0.5 rounded-full self-start">${w.cat}</span>
+                                <span class="text-5xl sm:text-6xl my-2">${w.emoji}</span>
+                                <span class="en-font text-2xl sm:text-3xl font-bold text-slate-800">${w.en}</span>
+                                <span class="text-lg font-extrabold text-emerald-600 mt-1">${w.he}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                `;
+                container.innerHTML = html;
+            } else {
+                setupWordsQuiz(container, html);
+            }
+        }
+
+        function handleWordLearnClick(wordEn, el) {
+            el.classList.remove('animate-pop');
+            void el.offsetWidth;
+            el.classList.add('animate-pop');
+            playTone(659.25, 0.14, 'sine', 0, 0.15);
+            speakEnglish(wordEn, 0.85, 1.15);
+        }
+
+        function setupWordsQuiz(container, headerHTML) {
+            const shuffled = [...WORDS_DATA].sort(() => Math.random() - 0.5);
+            const target = shuffled[0];
+            const options = shuffled.slice(0, 4).sort(() => Math.random() - 0.5);
+
+            state.quizTarget = target;
+            state.quizOptions = options;
+            state.quizLocked = false;
+
+            container.innerHTML = headerHTML + `
+                <div class="flex-1 flex flex-col items-center justify-center max-w-2xl mx-auto w-full animate-pop">
+                    <div class="bg-white border-4 border-emerald-300 rounded-3xl p-6 text-center shadow-xl w-full mb-6">
+                        <p class="text-xl sm:text-2xl font-extrabold text-slate-700 mb-2">
+                            איזו תמונה מתאימה למילה:
+                        </p>
+                        <div class="en-font text-4xl sm:text-6xl font-extrabold text-emerald-600 my-2">
+                            ${target.en}
+                        </div>
+                        <button onclick="speakEnglish('${target.en}', 0.85, 1.15)"
+                            class="toy-btn bg-gradient-to-r from-emerald-400 to-teal-600 text-white px-7 py-3 rounded-2xl font-extrabold text-xl inline-flex items-center gap-2 mt-2">
+                            <span>🔊</span>
+                            <span>שמע את המילה</span>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4 sm:gap-6 w-full">
+                        ${options.map(opt => `
+                            <button onclick="checkWordQuiz('${opt.en}', this)"
+                                class="toy-btn bg-white hover:bg-sky-50 border-4 border-sky-200 rounded-3xl p-6 flex flex-col items-center justify-center shadow-lg">
+                                <span class="text-6xl sm:text-7xl mb-2">${opt.emoji}</span>
+                                <span class="text-lg font-bold text-slate-500">${opt.he}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+
+            setTimeout(() => speakEnglish(`Where is the ${target.en}?`, 0.85, 1.15), 250);
+        }
+
+        function checkWordQuiz(selectedEn, btnEl) {
+            if (state.quizLocked) return;
+
+            if (selectedEn === state.quizTarget.en) {
+                state.quizLocked = true;
+                playSuccessSound();
+                launchConfetti();
+                addPoints(10, btnEl);
+
+                const praise = PRAISE_PHRASES[Math.floor(Math.random() * PRAISE_PHRASES.length)];
+                showFeedback(`${praise.he} ${state.quizTarget.emoji} ${state.quizTarget.en} = ${state.quizTarget.he}`, 'bg-emerald-100 border-emerald-500 text-emerald-900');
+                speakEnglish(`${praise.en} ${state.quizTarget.en}!`, 0.9, 1.15);
+
+                setTimeout(() => navigateTo('words', 'quiz'), 1800);
+            } else {
+                resetStreak();
+                playWrongSound();
+                btnEl.classList.add('animate-wobble', 'opacity-60');
+                showFeedback('לא נורא! נסו תמונה אחרת 🌟', 'bg-amber-100 border-amber-400 text-amber-900');
+                speakEnglish(`Try again! Find ${state.quizTarget.en}`, 0.85, 1.1);
+            }
+        }
+
+        /* ==========================================================================
+           10. INITIALIZATION ON WINDOW LOAD
+           ========================================================================== */
+        window.onload = function () {
+            animateConfetti();
+            navigateTo('home');
+        };
+    </script>
+</body>
+</html>
